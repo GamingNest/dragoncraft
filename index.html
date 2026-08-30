@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5ec4ea">
+<title>Dragon Craft</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#6ec8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f4eefc;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none}
+#hud *{pointer-events:auto}
+#crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:3}
+#crosshair::before,#crosshair::after{content:"";position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(40,20,60,.35)}
+#crosshair::before{left:9px;top:3px;width:4px;height:16px;border-radius:2px}
+#crosshair::after{left:3px;top:9px;width:16px;height:4px;border-radius:2px}
+#breakRing{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid transparent;pointer-events:none;opacity:0;z-index:3}
+#itemHint{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;font-weight:650;letter-spacing:.02em;padding:4px 12px;border-radius:999px;background:rgba(24,16,36,.45);color:#f6e7a8;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.4);white-space:nowrap}
+#titleScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#87d4f4 0%,#6bb8e8 42%,#c9a46a 100%);z-index:20;cursor:pointer}
+#titleScreen.hide{opacity:0;pointer-events:none;transition:opacity .35s ease}
+#titleScreen .card{text-align:center;padding:28px 28px 24px;border-radius:28px;background:rgba(28,18,46,.72);box-shadow:0 16px 50px rgba(40,20,70,.35),inset 0 1px 0 rgba(255,230,160,.25);backdrop-filter:blur(8px);max-width:92vw}
+#titleScreen h1{margin:0;font-size:clamp(34px,9vw,56px);font-weight:800;letter-spacing:.02em;background:linear-gradient(180deg,#ffe9a0,#e4b84a 55%,#c4892a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #4a2a78)}
+#titleScreen p{margin:10px 0 0;font-size:clamp(14px,3.6vw,18px);color:#ead9ff;font-weight:550}
+#titleScreen .egg{width:54px;height:68px;margin:0 auto 14px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#fff6c8,#e4b84a 42%,#7b46b8 78%,#4a2878);box-shadow:0 8px 0 #3a2060,0 12px 24px rgba(0,0,0,.25)}
+#skyDragon{position:absolute;top:9%;left:0;width:72px;height:36px;pointer-events:none;z-index:1;animation:flyDragon 22s linear infinite;opacity:.9}
+@keyframes flyDragon{
+  0%{transform:translate(-10vw,0) scaleX(1)}
+  45%{transform:translate(92vw,18px) scaleX(1)}
+  50%{transform:translate(92vw,18px) scaleX(-1)}
+  95%{transform:translate(-10vw,8px) scaleX(-1)}
+  100%{transform:translate(-10vw,0) scaleX(1)}
+}
+#joyWrap{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px));width:132px;height:132px;z-index:6}
+#joyBase{width:132px;height:132px;border-radius:50%;background:rgba(22,16,36,.32);border:2px solid rgba(228,184,74,.38);box-shadow:inset 0 0 18px rgba(80,40,120,.2)}
+#joyStick{position:absolute;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,232,160,.85),rgba(180,120,40,.72));border:2px solid rgba(255,240,200,.45);left:37px;top:37px;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+#actCluster{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px));width:148px;height:148px;z-index:6;pointer-events:none}
+#actCluster button{pointer-events:auto;position:absolute;border:0;color:#fff;font-weight:750;font-size:12px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.abtn{width:64px;height:64px;min-width:56px;min-height:56px;border-radius:50%;background:rgba(32,22,50,.62);border:2px solid rgba(228,184,74,.5)!important;box-shadow:0 4px 0 rgba(40,24,64,.55),0 8px 16px rgba(0,0,0,.2)}
+.abtn:active,.abtn.held{transform:translateY(3px);box-shadow:0 1px 0 rgba(40,24,64,.55);background:rgba(90,50,140,.75)}
+#btnJump{right:0;bottom:0;width:72px;height:72px;background:rgba(90,48,150,.72);font-size:13px}
+#btnPlace{right:78px;bottom:8px}
+#btnBreak{right:8px;bottom:78px}
+#invOpen{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:7;min-width:56px;min-height:56px;padding:0 14px;border-radius:16px;border:2px solid rgba(228,184,74,.45);background:rgba(28,18,46,.7);color:#f6e7a8;font-weight:750;font-size:13px;cursor:pointer}
+#hotbar{position:fixed;left:50%;bottom:max(10px,calc(env(safe-area-inset-bottom) + 8px));transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:18px;background:rgba(20,14,32,.62);border:2px solid rgba(228,184,74,.32);z-index:6;max-width:calc(100vw - 24px)}
+.slot{width:56px;height:56px;min-width:56px;min-height:56px;border-radius:12px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative}
+.slot.sel{border-color:#e4b84a;box-shadow:0 0 0 2px rgba(228,184,74,.35);background:rgba(228,184,74,.16)}
+.slot canvas{width:36px;height:36px;image-rendering:pixelated;pointer-events:none}
+#inventory{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));max-height:min(70vh,520px);overflow:auto;padding:16px 16px 18px;border-radius:22px;background:rgba(24,16,38,.92);border:2px solid rgba(228,184,74,.4);z-index:15;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#inventory.show{display:block}
+#inventory h2{margin:0 0 12px;font-size:18px;color:#f6e7a8;text-align:center}
+#invGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.invItem{min-height:56px;border-radius:14px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#f4eefc;font-size:11px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:6px 4px}
+.invItem:active{border-color:#e4b84a;background:rgba(228,184,74,.18)}
+.invItem canvas{width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
+#pauseNote{display:none}
+@media (hover:hover) and (pointer:fine){
+  #joyWrap,#actCluster{opacity:.08}
+  body.show-touch #joyWrap,body.show-touch #actCluster{opacity:1}
+}
+@media (pointer:coarse){
+  #joyWrap,#actCluster{opacity:1}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div id="skyDragon" aria-hidden="true">
+    <svg viewBox="0 0 72 36" width="72" height="36" xmlns="http://www.w3.org/2000/svg">
+      <path d="M8 22 C14 10, 28 8, 40 14 C48 8, 58 10, 66 16 C58 16, 54 20, 50 22 C56 24, 60 28, 62 32 C52 28, 44 26, 38 26 C28 30, 18 28, 10 26 C14 20, 22 16, 30 16" fill="#7a48b8" stroke="#e4b84a" stroke-width="1.4"/>
+      <circle cx="58" cy="15" r="2.1" fill="#ffe9a0"/>
+    </svg>
+  </div>
+  <div id="crosshair"></div>
+  <div id="breakRing"></div>
+  <div id="itemHint">Grass</div>
+  <div id="titleScreen">
+    <div class="card">
+      <div class="egg"></div>
+      <h1>Dragon Craft</h1>
+      <p>Tap to play · dig, build, explore</p>
+    </div>
+  </div>
+  <div id="joyWrap">
+    <div id="joyBase"></div>
+    <div id="joyStick"></div>
+  </div>
+  <div id="actCluster">
+    <button type="button" class="abtn" id="btnBreak">Break</button>
+    <button type="button" class="abtn" id="btnPlace">Place</button>
+    <button type="button" class="abtn" id="btnJump">Jump</button>
+  </div>
+  <button type="button" id="invOpen">Pack</button>
+  <div id="hotbar"></div>
+  <div id="inventory">
+    <h2>Creative inventory</h2>
+    <div id="invGrid"></div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var WX = 64, WY = 40, WZ = 64, CS = 8, i;
+  var CXN = WX / CS, CYN = Math.ceil(WY / CS), CZN = WZ / CS;
+  var AIR = 0, BEDROCK = 1, GRASS = 2, DIRT = 3, STONE = 4, SAND = 5, WATER = 6;
+  var WOOD = 7, LEAVES = 8, PLANKS = 9, COBBLE = 10, GOLD = 11, SCALE = 12, GLASS = 13, EGG = 14;
+  var NAMES = ['Air','Bedrock','Grass','Dirt','Stone','Sand','Water','Wood','Leaves','Planks','Cobble','Gold','Dragonscale','Glass','Egg'];
+  var PLACEABLE = [GRASS, DIRT, STONE, SAND, WATER, WOOD, LEAVES, PLANKS, COBBLE, GOLD, SCALE, GLASS, EGG];
+  var HOT_DEF = [GRASS, DIRT, STONE, WOOD, PLANKS, GOLD, SCALE, EGG];
+  var TILE = {
+    bedrock: 0, grassTop: 1, grassSide: 2, dirt: 3, stone: 4, sand: 5, water: 6,
+    woodSide: 7, woodTop: 8, leaves: 9, planks: 10, cobble: 11, gold: 12, scale: 13, glass: 14, egg: 15
+  };
+  var ATLAS_N = 16, TILE_PX = 16;
+  var FACE_TOP = 0, FACE_BOT = 1, FACE_N = 2, FACE_S = 3, FACE_W = 4, FACE_E = 5;
+  var SHADE = [1.0, 0.55, 0.80, 0.80, 0.70, 0.75];
+  var FACE_DIR = [[0,1,0],[0,-1,0],[0,0,-1],[0,0,1],[-1,0,0],[1,0,0]];
+  var FACE_CORN = [
+    [[0,1,0],[0,1,1],[1,1,1],[1,1,0]],
+    [[0,0,0],[1,0,0],[1,0,1],[0,0,1]],
+    [[0,1,0],[1,1,0],[1,0,0],[0,0,0]],
+    [[1,1,1],[0,1,1],[0,0,1],[1,0,1]],
+    [[0,1,1],[0,1,0],[0,0,0],[0,0,1]],
+    [[1,1,0],[1,1,1],[1,0,1],[1,0,0]]
+  ];
+  var SKY = [0.494, 0.784, 0.918];
+  var FOG_START = 16, FOG_END = 30, RENDER_DIST = 28;
+  var GRAVITY = 28, JUMP_H = 1.15, WALK = 4.3, EYE = 1.6, PRAD = 0.3, PH = 1.8, BREAK_MS = 250;
+
+  function hash2(x, z) {
+    var n = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  function fade(t) { return t * t * (3 - 2 * t); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function vnoise(x, z) {
+    var ix = Math.floor(x), iz = Math.floor(z);
+    var fx = x - ix, fz = z - iz;
+    var u = fade(fx), v = fade(fz);
+    return lerp(lerp(hash2(ix, iz), hash2(ix + 1, iz), u), lerp(hash2(ix, iz + 1), hash2(ix + 1, iz + 1), u), v);
+  }
+  function fbm(x, z) {
+    return vnoise(x, z) * 0.55 + vnoise(x * 2.07, z * 2.07) * 0.3 + vnoise(x * 4.13, z * 4.13) * 0.15;
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function inWorld(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < WX && y < WY && z < WZ; }
+  function widx(x, y, z) { return x + z * WX + y * WX * WZ; }
+  function chunkI(cx, cy, cz) { return cx + cz * CXN + cy * CXN * CZN; }
+
+  function tileFor(id, face) {
+    switch (id) {
+      case BEDROCK: return TILE.bedrock;
+      case GRASS: return face === FACE_TOP ? TILE.grassTop : face === FACE_BOT ? TILE.dirt : TILE.grassSide;
+      case DIRT: return TILE.dirt;
+      case STONE: return TILE.stone;
+      case SAND: return TILE.sand;
+      case WATER: return TILE.water;
+      case WOOD: return (face === FACE_TOP || face === FACE_BOT) ? TILE.woodTop : TILE.woodSide;
+      case LEAVES: return TILE.leaves;
+      case PLANKS: return TILE.planks;
+      case COBBLE: return TILE.cobble;
+      case GOLD: return TILE.gold;
+      case SCALE: return TILE.scale;
+      case GLASS: return TILE.glass;
+      case EGG: return TILE.egg;
+      default: return TILE.stone;
+    }
+  }
+  function isOpaque(id) { return id !== AIR && id !== WATER && id !== GLASS; }
+  function isSolid(id) { return id !== AIR && id !== WATER; }
+  function isTrans(id) { return id === WATER || id === GLASS; }
+
+  function generateWorld() {
+    var world = new Uint8Array(WX * WY * WZ);
+    var heights = new Int16Array(WX * WZ);
+    var x, y, z, h, i, dx, dz, dy, d, id;
+    function H(x, z) { return heights[x + z * WX]; }
+    function set(x, y, z, id) {
+      if (inWorld(x, y, z)) world[widx(x, y, z)] = id;
+    }
+    function get(x, y, z) {
+      if (!inWorld(x, y, z)) return y < 0 ? BEDROCK : AIR;
+      return world[widx(x, y, z)];
+    }
+
+    for (z = 0; z < WZ; z++) {
+      for (x = 0; x < WX; x++) {
+        var n = fbm(x / 20, z / 20) * 2 - 1;
+        var n2 = fbm(x / 8 + 40, z / 8 + 10) * 2 - 1;
+        h = 11 + n * 7 + n2 * 2.5;
+        d = (x - 52) * (x - 52) + (z - 48) * (z - 48);
+        h += 11 * Math.exp(-d / 38);
+        d = (x - 18) * (x - 18) + (z - 22) * (z - 22);
+        if (d < 90) h -= (1 - d / 90) * 7.5;
+        heights[x + z * WX] = clamp(h | 0, 2, 36);
+      }
+    }
+
+    var lakeY = 9;
+    for (z = 0; z < WZ; z++) {
+      for (x = 0; x < WX; x++) {
+        h = H(x, z);
+        d = Math.sqrt((x - 18) * (x - 18) + (z - 22) * (z - 22));
+        var lake = d < 8.6;
+        var shore = d < 11.2;
+        for (y = 0; y < WY; y++) {
+          if (y === 0) { set(x, y, z, BEDROCK); continue; }
+          if (y > h) {
+            if (lake && y <= lakeY) set(x, y, z, WATER);
+            continue;
+          }
+          if (lake && y <= lakeY) {
+            set(x, y, z, y >= h - 1 ? SAND : STONE);
+            continue;
+          }
+          if (shore && y === h) { set(x, y, z, SAND); continue; }
+          if (y === h) set(x, y, z, GRASS);
+          else if (y >= h - 3) set(x, y, z, DIRT);
+          else set(x, y, z, STONE);
+        }
+      }
+    }
+
+    for (i = 0; i < 48; i++) {
+      var cx = 4 + (hash2(i * 17, 9) * (WX - 8)) | 0;
+      var cz = 4 + (hash2(i * 31, 21) * (WZ - 8)) | 0;
+      var cy = 3 + (hash2(i * 11, 44) * 12) | 0;
+      var r = 1.6 + hash2(i, 77) * 2.4;
+      var r2 = r * r;
+      for (dz = -4; dz <= 4; dz++) for (dy = -3; dy <= 3; dy++) for (dx = -4; dx <= 4; dx++) {
+        if (dx * dx + dy * dy * 1.4 + dz * dz < r2) {
+          var bx = cx + dx, by = cy + dy, bz = cz + dz;
+          if (get(bx, by, bz) === STONE || get(bx, by, bz) === DIRT) set(bx, by, bz, AIR);
+        }
+      }
+    }
+
+    function placeTree(tx, tz) {
+      var th = H(tx, tz);
+      if (th < lakeY + 1) return;
+      if (get(tx, th, tz) !== GRASS) return;
+      var hh = 4 + (hash2(tx, tz) * 3) | 0;
+      var ti;
+      for (ti = 1; ti <= hh; ti++) set(tx, th + ti, tz, WOOD);
+      var ly = th + hh;
+      for (dy = -1; dy <= 2; dy++) {
+        var rad = dy >= 1 ? 1 : 2;
+        for (dz = -rad; dz <= rad; dz++) for (dx = -rad; dx <= rad; dx++) {
+          if (Math.abs(dx) === rad && Math.abs(dz) === rad && hash2(tx + dx, tz + dz) < 0.45) continue;
+          if (dx === 0 && dz === 0 && dy < 2) continue;
+          if (get(tx + dx, ly + dy, tz + dz) === AIR) set(tx + dx, ly + dy, tz + dz, LEAVES);
+        }
+      }
+    }
+    for (i = 0; i < 42; i++) {
+      x = 3 + (hash2(i * 13, 101) * (WX - 6)) | 0;
+      z = 3 + (hash2(i * 29, 202) * (WZ - 6)) | 0;
+      d = (x - 52) * (x - 52) + (z - 48) * (z - 48);
+      if (d < 70) continue;
+      d = (x - 18) * (x - 18) + (z - 22) * (z - 22);
+      if (d < 140) continue;
+      placeTree(x, z);
+    }
+
+    var nestX = 52, nestZ = 48, nestY = H(nestX, nestZ);
+    for (z = nestZ - 4; z <= nestZ + 4; z++) {
+      for (x = nestX - 4; x <= nestX + 4; x++) {
+        dx = x - nestX; dz = z - nestZ;
+        d = dx * dx + dz * dz;
+        if (d > 18) continue;
+        h = nestY + (d < 5 ? 0 : 1);
+        id = ((x + z) & 1) ? GOLD : SCALE;
+        if (d > 12) id = SCALE;
+        set(x, h, z, id);
+        if (d > 8 && d <= 16) {
+          set(x, h + 1, z, (hash2(x, z) > 0.4) ? SCALE : GOLD);
+        }
+        for (y = H(x, z) + 1; y < h; y++) {
+          if (get(x, y, z) === AIR) set(x, y, z, DIRT);
+        }
+      }
+    }
+    set(nestX, nestY + 1, nestZ, GOLD);
+    set(nestX, nestY + 2, nestZ, EGG);
+    set(nestX + 1, nestY + 1, nestZ, GOLD);
+    set(nestX - 1, nestY + 1, nestZ, SCALE);
+
+    var sx = 28, sz = 36, sy = H(sx, sz) + 1;
+    for (i = 0; i < 30; i++) {
+      var ths = H(sx, sz);
+      if (get(sx, ths, sz) === GRASS && get(sx, ths + 1, sz) === AIR && get(sx, ths + 2, sz) === AIR) {
+        sy = ths + 1;
+        break;
+      }
+      sx = 20 + ((i * 7) % 24);
+      sz = 28 + ((i * 5) % 20);
+    }
+    return { world: world, spawn: [sx + 0.5, sy, sz + 0.5], heights: heights };
+  }
+
+  if (typeof document === 'undefined') {
+    var g = generateWorld();
+    var nonAir = 0, i;
+    for (i = 0; i < g.world.length; i++) if (g.world[i]) nonAir++;
+    var sx = Math.floor(g.spawn[0]), sz = Math.floor(g.spawn[2]);
+    var ground = 0, y;
+    for (y = WY - 1; y >= 0; y--) {
+      if (g.world[widx(sx, y, sz)]) { ground = y; break; }
+    }
+    var counts = [];
+    for (i = 0; i < 15; i++) counts[i] = 0;
+    for (i = 0; i < g.world.length; i++) counts[g.world[i]]++;
+    var fns = {generateWorld: typeof generateWorld, hash2: typeof hash2, tileFor: typeof tileFor, isSolid: typeof isSolid, fbm: typeof fbm};
+    var ok = nonAir > 4000 && g.spawn[1] > ground && counts[BEDROCK] > 100 && counts[GRASS] > 100 && counts[EGG] >= 1 && counts[GOLD] > 5 && counts[WATER] > 20 && counts[WOOD] > 10;
+    ok = ok && fns.generateWorld === 'function' && fns.isSolid === 'function';
+    console.log(JSON.stringify({
+      ok: ok, nonAir: nonAir, spawn: g.spawn, ground: ground,
+      worldLen: g.world.length, counts: counts, fns: fns
+    }));
+    if (typeof process !== 'undefined') process.exit(ok ? 0 : 1);
+    return;
+  }
+
+  var gen = generateWorld();
+  var world = gen.world;
+  function getB(x, y, z) {
+    x = x | 0; y = y | 0; z = z | 0;
+    if (!inWorld(x, y, z)) return y < 0 ? BEDROCK : AIR;
+    return world[widx(x, y, z)];
+  }
+  function setB(x, y, z, id) {
+    x = x | 0; y = y | 0; z = z | 0;
+    if (!inWorld(x, y, z)) return;
+    world[widx(x, y, z)] = id;
+    dirtyAt(x, y, z);
+    if ((x % CS) === 0) dirtyAt(x - 1, y, z);
+    if ((x % CS) === CS - 1) dirtyAt(x + 1, y, z);
+    if ((y % CS) === 0) dirtyAt(x, y - 1, z);
+    if ((y % CS) === CS - 1) dirtyAt(x, y + 1, z);
+    if ((z % CS) === 0) dirtyAt(x, y, z - 1);
+    if ((z % CS) === CS - 1) dirtyAt(x, y, z + 1);
+  }
+
+  var canvas = document.getElementById('gl');
+  var gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' })
+        || canvas.getContext('experimental-webgl', { antialias: false, alpha: false, depth: true });
+  if (!gl) {
+    document.getElementById('titleScreen').querySelector('p').textContent = 'WebGL is required to play.';
+    return;
+  }
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s), src);
+      return null;
+    }
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  var vsWorld = [
+    'attribute vec3 aPos;',
+    'attribute vec2 aUV;',
+    'attribute float aShade;',
+    'attribute float aWY;',
+    'uniform mat4 uMVP;',
+    'uniform vec3 uCam;',
+    'uniform float uFog0;',
+    'uniform float uFog1;',
+    'varying vec2 vUV;',
+    'varying float vShade;',
+    'varying float vFog;',
+    'varying float vY;',
+    'void main(){',
+    '  gl_Position = uMVP * vec4(aPos,1.0);',
+    '  vUV = aUV; vShade = aShade; vY = aWY;',
+    '  float d = distance(aPos, uCam);',
+    '  vFog = clamp((d - uFog0) / (uFog1 - uFog0), 0.0, 1.0);',
+    '}'
+  ].join('\n');
+  var fsWorld = [
+    'precision mediump float;',
+    'uniform sampler2D uTex;',
+    'uniform vec3 uSky;',
+    'varying vec2 vUV;',
+    'varying float vShade;',
+    'varying float vFog;',
+    'varying float vY;',
+    'void main(){',
+    '  vec4 c = texture2D(uTex, vUV);',
+    '  if (c.a < 0.08) discard;',
+    '  c.rgb *= vShade;',
+    '  c.rgb = mix(c.rgb, uSky, vFog);',
+    '  gl_FragColor = c;',
+    '}'
+  ].join('\n');
+  var prog = program(vsWorld, fsWorld);
+  var loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'),
+    aUV: gl.getAttribLocation(prog, 'aUV'),
+    aShade: gl.getAttribLocation(prog, 'aShade'),
+    aWY: gl.getAttribLocation(prog, 'aWY'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'),
+    uCam: gl.getUniformLocation(prog, 'uCam'),
+    uFog0: gl.getUniformLocation(prog, 'uFog0'),
+    uFog1: gl.getUniformLocation(prog, 'uFog1'),
+    uTex: gl.getUniformLocation(prog, 'uTex'),
+    uSky: gl.getUniformLocation(prog, 'uSky')
+  };
+
+  var vsLine = [
+    'attribute vec3 aPos;',
+    'uniform mat4 uMVP;',
+    'uniform vec3 uOff;',
+    'void main(){ gl_Position = uMVP * vec4(aPos * 1.004 + uOff - vec3(0.002,0.002,0.002), 1.0); }'
+  ].join('\n');
+  var fsLine = [
+    'precision mediump float;',
+    'void main(){ gl_FragColor = vec4(0.96, 0.90, 0.55, 1.0); }'
+  ].join('\n');
+  var progLine = program(vsLine, fsLine);
+  var locL = {
+    aPos: gl.getAttribLocation(progLine, 'aPos'),
+    uMVP: gl.getUniformLocation(progLine, 'uMVP'),
+    uOff: gl.getUniformLocation(progLine, 'uOff')
+  };
+
+  function makeAtlas() {
+    var S = TILE_PX, C = ATLAS_N;
+    var cv = document.createElement('canvas');
+    cv.width = S * C; cv.height = S;
+    var ctx = cv.getContext('2d');
+    var img = ctx.createImageData(cv.width, cv.height);
+    var D = img.data;
+    function p(t, x, y, r, g, b, a) {
+      if (x < 0 || y < 0 || x >= S || y >= S) return;
+      var i = ((t * S + x) + y * cv.width) * 4;
+      D[i] = r; D[i + 1] = g; D[i + 2] = b; D[i + 3] = a == null ? 255 : a;
+    }
+    function rnd(t, x, y) { return hash2(t * 31 + x, y * 17 + t * 3); }
+    function fillNoise(t, r, g, b, j, a) {
+      var x, y, k;
+      for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+        k = (rnd(t, x, y) - 0.5) * j;
+        p(t, x, y, clamp(r + k, 0, 255)|0, clamp(g + k, 0, 255)|0, clamp(b + k * 0.8, 0, 255)|0, a);
+      }
+    }
+    var x, y, t;
+    fillNoise(TILE.bedrock, 42, 42, 50, 28);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (((x + y * 3) & 7) === 0) p(TILE.bedrock, x, y, 28, 28, 34);
+    fillNoise(TILE.grassTop, 86, 168, 62, 36);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (rnd(2, x, y) > 0.82) p(TILE.grassTop, x, y, 120, 198, 70);
+    fillNoise(TILE.dirt, 134, 92, 52, 28);
+    for (y = 0; y < S; y++) {
+      fillNoise(TILE.grassSide, 134, 92, 52, 20);
+    }
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var base = y < 4 ? [86, 168, 62] : y === 4 ? [70, 130, 48] : [134, 92, 52];
+      var k = (rnd(3, x, y) - 0.5) * 30;
+      p(TILE.grassSide, x, y, clamp(base[0] + k, 0, 255)|0, clamp(base[1] + k, 0, 255)|0, clamp(base[2] + k, 0, 255)|0);
+    }
+    fillNoise(TILE.stone, 128, 128, 136, 26);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (rnd(4, x, y) > 0.9) p(TILE.stone, x, y, 96, 96, 104);
+    fillNoise(TILE.sand, 214, 198, 118, 22);
+    fillNoise(TILE.water, 52, 118, 196, 18, 150);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (((x + y) & 4) === 0) p(TILE.water, x, y, 72, 150, 220, 160);
+    fillNoise(TILE.woodSide, 118, 78, 42, 16);
+    for (x = 0; x < S; x++) {
+      if (x === 0 || x === 7 || x === 8 || x === 15) {
+        for (y = 0; y < S; y++) p(TILE.woodSide, x, y, 78, 50, 28);
+      }
+    }
+    fillNoise(TILE.woodTop, 150, 108, 62, 14);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var cx = x - 7.5, cy = y - 7.5, rr = cx * cx + cy * cy;
+      if (rr > 49 && rr < 56) p(TILE.woodTop, x, y, 96, 64, 36);
+      if (rr < 6) p(TILE.woodTop, x, y, 88, 58, 32);
+    }
+    fillNoise(TILE.leaves, 52, 140, 58, 28, 255);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      if (rnd(9, x, y) > 0.78) p(TILE.leaves, x, y, 40, 110, 46, 0);
+      else if (rnd(9, x + 3, y) > 0.85) p(TILE.leaves, x, y, 90, 180, 70);
+    }
+    fillNoise(TILE.planks, 176, 132, 72, 14);
+    for (y = 0; y < S; y++) {
+      if (y === 7 || y === 8) for (x = 0; x < S; x++) p(TILE.planks, x, y, 120, 84, 44);
+      if ((y & 7) === 0) for (x = 0; x < S; x++) p(TILE.planks, x, y, 128, 90, 48);
+    }
+    fillNoise(TILE.cobble, 110, 110, 118, 36);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      if (((x ^ (y * 3)) & 5) === 0) p(TILE.cobble, x, y, 88, 88, 96);
+    }
+    fillNoise(TILE.gold, 228, 186, 62, 24);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      if (rnd(12, x, y) > 0.88) p(TILE.gold, x, y, 255, 230, 130);
+      if (((x + y * 2) % 6) === 0) p(TILE.gold, x, y, 196, 140, 36);
+    }
+    fillNoise(TILE.scale, 122, 62, 186, 22);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var sc = ((x + (y & 2)) % 4 === 0);
+      if (sc) p(TILE.scale, x, y, 88, 36, 150);
+      if (rnd(13, x, y) > 0.9) p(TILE.scale, x, y, 180, 120, 230);
+    }
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var edge = x === 0 || y === 0 || x === S - 1 || y === S - 1;
+      p(TILE.glass, x, y, 190, 230, 245, edge ? 90 : 70);
+      if ((x === 2 || y === 2) && !edge) p(TILE.glass, x, y, 255, 255, 255, 110);
+    }
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var ex = (x - 7.5) / 5.6, ey = (y - 8.2) / 7.2;
+      var egg = ex * ex + ey * ey * 0.85 < 1;
+      if (!egg) { p(TILE.egg, x, y, 80, 50, 120, 255); continue; }
+      var spots = rnd(15, x, y) > 0.72;
+      p(TILE.egg, x, y, spots ? 228 : 245, spots ? 186 : 236, spots ? 90 : 200);
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  var atlasCanvas = makeAtlas();
+  var tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+
+  var PAD = 0.5 / (ATLAS_N * TILE_PX);
+  function pushFace(arr, x, y, z, face, id) {
+    var t = tileFor(id, face);
+    var u0 = t / ATLAS_N + PAD, u1 = (t + 1) / ATLAS_N - PAD, v0 = PAD, v1 = 1 - PAD;
+    var sh = SHADE[face], c = FACE_CORN[face];
+    var uv = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+    var idx = [0, 1, 2, 0, 2, 3], k, p, u;
+    for (k = 0; k < 6; k++) {
+      p = c[idx[k]]; u = uv[idx[k]];
+      arr.push(x + p[0], y + p[1], z + p[2], u[0], u[1], sh, y);
+    }
+  }
+  function faceHidden(id, nid) {
+    if (nid === AIR) return false;
+    if (isOpaque(id) && isOpaque(nid)) return true;
+    if (id === nid && isTrans(id)) return true;
+    if (isOpaque(id) && isTrans(nid)) return false;
+    if (isTrans(id) && isOpaque(nid)) return true;
+    return false;
+  }
+
+  var chunks = [];
+  var nChunks = CXN * CYN * CZN;
+  for (i = 0; i < nChunks; i++) {
+    chunks.push({ dirty: true, solid: null, trans: null, nS: 0, nT: 0, cx: i % CXN, cz: ((i / CXN) | 0) % CZN, cy: (i / (CXN * CZN)) | 0 });
+  }
+  function dirtyAt(x, y, z) {
+    if (!inWorld(x, y, z)) return;
+    var ci = chunkI((x / CS) | 0, (y / CS) | 0, (z / CS) | 0);
+    if (chunks[ci]) chunks[ci].dirty = true;
+  }
+  function uploadMesh(floats) {
+    if (!floats.length) return null;
+    var b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(floats), gl.STATIC_DRAW);
+    return b;
+  }
+  function rebuildChunk(ch) {
+    var solid = [], trans = [];
+    var x0 = ch.cx * CS, y0 = ch.cy * CS, z0 = ch.cz * CS;
+    var lx, ly, lz, x, y, z, id, f, d, nx, ny, nz, nid;
+    for (ly = 0; ly < CS; ly++) {
+      y = y0 + ly; if (y >= WY) continue;
+      for (lz = 0; lz < CS; lz++) {
+        z = z0 + lz; if (z >= WZ) continue;
+        for (lx = 0; lx < CS; lx++) {
+          x = x0 + lx; if (x >= WX) continue;
+          id = getB(x, y, z);
+          if (id === AIR) continue;
+          var dest = isTrans(id) ? trans : solid;
+          for (f = 0; f < 6; f++) {
+            d = FACE_DIR[f];
+            nid = getB(x + d[0], y + d[1], z + d[2]);
+            if (faceHidden(id, nid)) continue;
+            pushFace(dest, x, y, z, f, id);
+          }
+        }
+      }
+    }
+    if (ch.solid) gl.deleteBuffer(ch.solid);
+    if (ch.trans) gl.deleteBuffer(ch.trans);
+    ch.solid = uploadMesh(solid);
+    ch.trans = uploadMesh(trans);
+    ch.nS = (solid.length / 7) | 0;
+    ch.nT = (trans.length / 7) | 0;
+    ch.dirty = false;
+  }
+
+  var lineVerts = [];
+  (function () {
+    var e = [[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]];
+    var edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    var i, a, b;
+    for (i = 0; i < edges.length; i++) {
+      a = e[edges[i][0]]; b = e[edges[i][1]];
+      lineVerts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+    }
+  })();
+  var lineBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineVerts), gl.STATIC_DRAW);
+
+  var dragonBuf = null, dragonN = 0, dragonT = 0;
+  function rebuildDragon(t) {
+    var arr = [], ang = t * 0.22, r = 18;
+    var cx = 32 + Math.cos(ang) * r, cz = 32 + Math.sin(ang) * r, cy = 31 + Math.sin(t * 0.6) * 1.6;
+    var ca = Math.cos(ang + 1.57), sa = Math.sin(ang + 1.57);
+    function wpos(lx, ly, lz) {
+      return [cx + lx * ca - lz * sa, cy + ly, cz + lx * sa + lz * ca];
+    }
+    function cube(lx, ly, lz, id) {
+      var p = wpos(lx, ly, lz), f;
+      for (f = 0; f < 6; f++) pushFace(arr, p[0], p[1], p[2], f, id);
+    }
+    cube(0, 0, 0, SCALE); cube(0, 0, 0.7, SCALE); cube(0, 0.15, 1.4, GOLD);
+    cube(0.85, 0.35, 0.2, SCALE); cube(-0.85, 0.35, 0.2, SCALE);
+    cube(0, -0.1, -0.85, GOLD);
+    if (dragonBuf) gl.deleteBuffer(dragonBuf);
+    dragonBuf = uploadMesh(arr);
+    dragonN = (arr.length / 7) | 0;
+  }
+
+  var mvp = new Float32Array(16), proj = new Float32Array(16), view = new Float32Array(16);
+  function mat4Perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    out[0] = f / aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+    out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+    out[8] = 0; out[9] = 0; out[10] = (far + near) * nf; out[11] = -1;
+    out[12] = 0; out[13] = 0; out[14] = 2 * far * near * nf; out[15] = 0;
+  }
+  function mat4LookAt(out, ex, ey, ez, tx, ty, tz) {
+    var zx = ex - tx, zy = ey - ty, zz = ez - tz;
+    var len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    var xx = 0 * zz - 1 * zy, xy = 1 * zx - 0 * zz, xz = 0 * zy - 0 * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * ex + xy * ey + xz * ez);
+    out[13] = -(yx * ex + yy * ey + yz * ez);
+    out[14] = -(zx * ex + zy * ey + zz * ez);
+    out[15] = 1;
+  }
+  function mat4Mul(out, a, b) {
+    var i, r, c, t0, t1, t2, t3;
+    var r0 = a[0], r1 = a[1], r2 = a[2], r3 = a[3];
+    var r4 = a[4], r5 = a[5], r6 = a[6], r7 = a[7];
+    var r8 = a[8], r9 = a[9], r10 = a[10], r11 = a[11];
+    var r12 = a[12], r13 = a[13], r14 = a[14], r15 = a[15];
+    for (c = 0; c < 4; c++) {
+      t0 = b[c * 4]; t1 = b[c * 4 + 1]; t2 = b[c * 4 + 2]; t3 = b[c * 4 + 3];
+      out[c * 4] = r0 * t0 + r4 * t1 + r8 * t2 + r12 * t3;
+      out[c * 4 + 1] = r1 * t0 + r5 * t1 + r9 * t2 + r13 * t3;
+      out[c * 4 + 2] = r2 * t0 + r6 * t1 + r10 * t2 + r14 * t3;
+      out[c * 4 + 3] = r3 * t0 + r7 * t1 + r11 * t2 + r15 * t3;
+    }
+  }
+
+  var player = {
+    x: gen.spawn[0], y: gen.spawn[1], z: gen.spawn[2],
+    vx: 0, vy: 0, vz: 0, yaw: 0.4, pitch: -0.25, onGround: false
+  };
+  var keys = Object.create(null);
+  var hotbar = HOT_DEF.slice();
+  var hotSel = 0;
+  var playing = false, invOpen = false;
+  var jumpHeld = false, breakHeld = false, lookBreak = false;
+  var breakT = 0, lastHitKey = '';
+  var joy = { active: false, id: null, dx: 0, dy: 0, cx: 0, cy: 0 };
+  var look = { id: null, lx: 0, ly: 0, moved: false };
+  var touches = {};
+
+  var JUMP_V = Math.sqrt(2 * GRAVITY * JUMP_H);
+
+  function playerAABB() {
+    return { minX: player.x - PRAD, maxX: player.x + PRAD, minY: player.y, maxY: player.y + PH, minZ: player.z - PRAD, maxZ: player.z + PRAD };
+  }
+  function overlapsPlayer(bx, by, bz) {
+    var a = playerAABB();
+    return a.maxX > bx && a.minX < bx + 1 && a.maxY > by && a.minY < by + 1 && a.maxZ > bz && a.minZ < bz + 1;
+  }
+  function solidAt(x, y, z) {
+    if (x < 0 || x >= WX || z < 0 || z >= WZ) return true;
+    if (y < 0) return true;
+    if (y >= WY) return false;
+    return isSolid(getB(x, y, z));
+  }
+  function collideAxis(axis, vel) {
+    if (vel === 0) return 0;
+    if (axis === 0) player.x += vel;
+    else if (axis === 1) player.y += vel;
+    else player.z += vel;
+    var a = playerAABB();
+    var x0 = Math.floor(a.minX), x1 = Math.floor(a.maxX - 1e-6);
+    var y0 = Math.floor(a.minY), y1 = Math.floor(a.maxY - 1e-6);
+    var z0 = Math.floor(a.minZ), z1 = Math.floor(a.maxZ - 1e-6);
+    var x, y, z, hit = false, EPS = 0.001;
+    for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) for (z = z0; z <= z1; z++) {
+      if (!solidAt(x, y, z)) continue;
+      if (axis === 0) {
+        if (vel > 0) player.x = Math.min(player.x, x - PRAD - EPS);
+        else player.x = Math.max(player.x, x + 1 + PRAD + EPS);
+      } else if (axis === 1) {
+        if (vel > 0) player.y = Math.min(player.y, y - PH - EPS);
+        else player.y = Math.max(player.y, y + 1 + EPS);
+      } else {
+        if (vel > 0) player.z = Math.min(player.z, z - PRAD - EPS);
+        else player.z = Math.max(player.z, z + 1 + PRAD + EPS);
+      }
+      hit = true;
+    }
+    if (hit) {
+      if (axis === 1 && vel < 0) player.onGround = true;
+      return 0;
+    }
+    return vel;
+  }
+  function inWater() {
+    return getB(player.x, player.y + 0.6, player.z) === WATER || getB(player.x, player.y + 1.2, player.z) === WATER;
+  }
+
+  function raycast() {
+    var ox = player.x, oy = player.y + EYE, oz = player.z;
+    var cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    var dx = sy * cp, dy = sp, dz = -cy * cp;
+    var x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+    var stepX = dx >= 0 ? 1 : -1, stepY = dy >= 0 ? 1 : -1, stepZ = dz >= 0 ? 1 : -1;
+    var tDeltaX = Math.abs(1 / dx), tDeltaY = Math.abs(1 / dy), tDeltaZ = Math.abs(1 / dz);
+    if (!isFinite(tDeltaX)) tDeltaX = 1e12;
+    if (!isFinite(tDeltaY)) tDeltaY = 1e12;
+    if (!isFinite(tDeltaZ)) tDeltaZ = 1e12;
+    var tMaxX = tDeltaX * (dx >= 0 ? (1 - (ox - x)) : (ox - x));
+    var tMaxY = tDeltaY * (dy >= 0 ? (1 - (oy - y)) : (oy - y));
+    var tMaxZ = tDeltaZ * (dz >= 0 ? (1 - (oz - z)) : (oz - z));
+    var px = x, py = y, pz = z, i, t = 0, maxd = 8;
+    for (i = 0; i < 48; i++) {
+      var id = getB(x, y, z);
+      if (id !== AIR) return { x: x, y: y, z: z, px: px, py: py, pz: pz, id: id };
+      px = x; py = y; pz = z;
+      if (tMaxX < tMaxY && tMaxX < tMaxZ) { t = tMaxX; x += stepX; tMaxX += tDeltaX; }
+      else if (tMaxY < tMaxZ) { t = tMaxY; y += stepY; tMaxY += tDeltaY; }
+      else { t = tMaxZ; z += stepZ; tMaxZ += tDeltaZ; }
+      if (t > maxd) break;
+    }
+    return null;
+  }
+
+  var actx = null;
+  function unlockAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+  }
+  function envGain(t, a, d) {
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(a, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    return g;
+  }
+  function sfx(kind) {
+    if (!actx) return;
+    var t = actx.currentTime, o, g, n, src, i, buf, data;
+    try {
+      if (kind === 'break') {
+        buf = actx.createBuffer(1, (actx.sampleRate * 0.09) | 0, actx.sampleRate);
+        data = buf.getChannelData(0);
+        for (i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 1.4);
+        src = actx.createBufferSource(); src.buffer = buf;
+        g = envGain(t, 0.12, 0.09); src.connect(g); g.connect(actx.destination); src.start(t);
+        o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = 140;
+        g = envGain(t, 0.06, 0.07); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.08);
+      } else if (kind === 'place') {
+        o = actx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(720, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.05);
+        g = envGain(t, 0.07, 0.06); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.06);
+      } else if (kind === 'jump') {
+        o = actx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(480, t + 0.08);
+        g = envGain(t, 0.045, 0.1); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.1);
+      }
+    } catch (e) {}
+  }
+
+  function blitTile(tile, cv) {
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(atlasCanvas, tile * TILE_PX, 0, TILE_PX, TILE_PX, 0, 0, cv.width, cv.height);
+  }
+  function iconTile(id) {
+    if (id === GRASS) return TILE.grassTop;
+    if (id === WOOD) return TILE.woodSide;
+    return tileFor(id, FACE_TOP);
+  }
+
+  var hotEl = document.getElementById('hotbar');
+  var hintEl = document.getElementById('itemHint');
+  var invGrid = document.getElementById('invGrid');
+  var invPanel = document.getElementById('inventory');
+  var ringEl = document.getElementById('breakRing');
+  var slots = [];
+  function buildHotbar() {
+    hotEl.innerHTML = '';
+    slots = [];
+    var i, s, c;
+    for (i = 0; i < 8; i++) {
+      s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'slot' + (i === hotSel ? ' sel' : '');
+      c = document.createElement('canvas');
+      c.width = 16; c.height = 16;
+      s.appendChild(c);
+      (function (idx) {
+        s.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setHot(idx); });
+        s.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); setHot(idx); }, { passive: false });
+      })(i);
+      hotEl.appendChild(s);
+      slots.push({ el: s, cv: c });
+    }
+    refreshHot();
+  }
+  function setHot(i) {
+    hotSel = i;
+    refreshHot();
+  }
+  function refreshHot() {
+    var i;
+    for (i = 0; i < 8; i++) {
+      slots[i].el.className = 'slot' + (i === hotSel ? ' sel' : '');
+      blitTile(iconTile(hotbar[i]), slots[i].cv);
+    }
+    hintEl.textContent = NAMES[hotbar[hotSel]] || '';
+  }
+  function buildInv() {
+    invGrid.innerHTML = '';
+    PLACEABLE.forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'invItem';
+      var c = document.createElement('canvas');
+      c.width = 16; c.height = 16;
+      blitTile(iconTile(id), c);
+      b.appendChild(c);
+      var n = document.createElement('span');
+      n.textContent = NAMES[id];
+      b.appendChild(n);
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        hotbar[hotSel] = id; refreshHot(); closeInv();
+      });
+      invGrid.appendChild(b);
+    });
+  }
+  function openInv() { invOpen = true; invPanel.classList.add('show'); }
+  function closeInv() { invOpen = false; invPanel.classList.remove('show'); }
+  function toggleInv() { if (invOpen) closeInv(); else openInv(); }
+
+  buildHotbar();
+  buildInv();
+
+  function tryBreak() {
+    var h = raycast();
+    if (!h || h.id === BEDROCK || h.id === AIR) return;
+    setB(h.x, h.y, h.z, AIR);
+    sfx('break');
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+  }
+  function tryPlace() {
+    var h = raycast();
+    if (!h) return;
+    var x = h.px, y = h.py, z = h.pz, id = hotbar[hotSel];
+    if (!inWorld(x, y, z)) return;
+    if (getB(x, y, z) !== AIR) return;
+    if (overlapsPlayer(x, y, z)) return;
+    setB(x, y, z, id);
+    sfx('place');
+    try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
+  }
+
+  var joyStick = document.getElementById('joyStick');
+  var joyWrap = document.getElementById('joyWrap');
+  function setStick(dx, dy) {
+    var r = 37;
+    var m = Math.hypot(dx, dy);
+    if (m > r) { dx = dx / m * r; dy = dy / m * r; }
+    joyStick.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  }
+  function resetStick() { joy.dx = 0; joy.dy = 0; setStick(0, 0); }
+
+  function isUI(el) {
+    if (!el || el === canvas || el === document.body || el === document.documentElement) return false;
+    if (el.id === 'titleScreen' || (el.closest && el.closest('#titleScreen'))) return false;
+    if (el.closest && (el.closest('#hotbar') || el.closest('#actCluster') || el.closest('#invOpen') || el.closest('#inventory') || el.closest('#joyWrap'))) return true;
+    return false;
+  }
+
+  function startPlay() {
+    if (playing) return;
+    playing = true;
+    document.getElementById('titleScreen').classList.add('hide');
+    unlockAudio();
+  }
+
+  document.getElementById('titleScreen').addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    startPlay();
+    if (e.pointerType === 'mouse') tryLock();
+  });
+
+  function tryLock() {
+    try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
+  }
+  canvas.addEventListener('click', function () {
+    if (!playing) { startPlay(); }
+    if (playing && !invOpen) tryLock();
+  });
+
+  window.addEventListener('keydown', function (e) {
+    if (!playing) { startPlay(); return; }
+    keys[e.code] = true;
+    if (e.code === 'Digit1') setHot(0);
+    if (e.code === 'Digit2') setHot(1);
+    if (e.code === 'Digit3') setHot(2);
+    if (e.code === 'Digit4') setHot(3);
+    if (e.code === 'Digit5') setHot(4);
+    if (e.code === 'Digit6') setHot(5);
+    if (e.code === 'Digit7') setHot(6);
+    if (e.code === 'Digit8') setHot(7);
+    if (e.code === 'KeyE' || e.code === 'KeyI') { e.preventDefault(); toggleInv(); }
+    if (e.code === 'Space') { e.preventDefault(); jumpHeld = true; }
+    if (e.code === 'Escape' && invOpen) closeInv();
+  });
+  window.addEventListener('keyup', function (e) {
+    keys[e.code] = false;
+    if (e.code === 'Space') jumpHeld = false;
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (!playing || invOpen) return;
+    if (document.pointerLockElement === canvas) {
+      player.yaw += e.movementX * 0.0022;
+      player.pitch -= e.movementY * 0.0022;
+      player.pitch = clamp(player.pitch, -1.45, 1.45);
+    }
+  });
+  canvas.addEventListener('mousedown', function (e) {
+    if (!playing || invOpen) return;
+    if (e.button === 0) { breakHeld = true; breakT = 0; lastHitKey = ''; }
+    if (e.button === 2) { e.preventDefault(); tryPlace(); }
+  });
+  window.addEventListener('mouseup', function (e) {
+    if (e.button === 0) { breakHeld = false; breakT = 0; }
+  });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('wheel', function (e) {
+    if (!playing) return;
+    e.preventDefault();
+    if (e.deltaY > 0) setHot((hotSel + 1) % 8);
+    else setHot((hotSel + 7) % 8);
+  }, { passive: false });
+
+  function bindHold(btn, on, off) {
+    var pid = null;
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      pid = e.pointerId;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      on(); btn.classList.add('held');
+    });
+    function end(e) {
+      if (pid == null) return;
+      if (e.pointerId != null && e.pointerId !== pid) return;
+      pid = null;
+      off(); btn.classList.remove('held');
+    }
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('lostpointercapture', end);
+  }
+  bindHold(document.getElementById('btnJump'), function () { jumpHeld = true; }, function () { jumpHeld = false; });
+  bindHold(document.getElementById('btnBreak'), function () { breakHeld = true; breakT = 0; lastHitKey = ''; }, function () { breakHeld = false; breakT = 0; });
+  document.getElementById('btnPlace').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (playing && !invOpen) tryPlace();
+  });
+  document.getElementById('invOpen').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (!playing) startPlay();
+    toggleInv();
+  });
+  invPanel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+  function onTouchStart(e) {
+    if (!playing) { startPlay(); e.preventDefault(); return; }
+    if (invOpen) return;
+    var i, t, w = window.innerWidth, h = window.innerHeight, used = false;
+    var jr = joyWrap.getBoundingClientRect();
+    var jcx = jr.left + jr.width / 2, jcy = jr.top + jr.height / 2;
+    for (i = 0; i < e.changedTouches.length; i++) {
+      t = e.changedTouches[i];
+      var el = document.elementFromPoint(t.clientX, t.clientY);
+      if (isUI(el) && !(el && el.closest && el.closest('#joyWrap'))) continue;
+      if (!joy.active && t.clientX < w * 0.4 && t.clientY > h * 0.42) {
+        joy.active = true; joy.id = t.identifier;
+        joy.cx = jcx; joy.cy = jcy; joy.dx = 0; joy.dy = 0;
+        document.body.classList.add('show-touch');
+        used = true;
+      } else if (look.id == null && t.clientX >= w * 0.4) {
+        look.id = t.identifier; look.lx = t.clientX; look.ly = t.clientY; look.moved = false;
+        lookBreak = true; breakT = 0; lastHitKey = '';
+        used = true;
+      }
+    }
+    if (used) e.preventDefault();
+  }
+  function onTouchMove(e) {
+    if (invOpen) return;
+    var i, t, used = false;
+    for (i = 0; i < e.changedTouches.length; i++) {
+      t = e.changedTouches[i];
+      if (t.identifier === joy.id) {
+        var dx = t.clientX - joy.cx, dy = t.clientY - joy.cy;
+        var m = Math.hypot(dx, dy) || 1;
+        var dead = 10, rad = 52;
+        var nx = dx / rad, ny = dy / rad;
+        var mag = Math.hypot(nx, ny);
+        if (mag > 1) { nx /= mag; ny /= mag; }
+        if (m < dead) { nx = 0; ny = 0; }
+        joy.dx = nx; joy.dy = ny;
+        setStick(dx, dy);
+      } else if (t.identifier === look.id) {
+        var mx = t.clientX - look.lx, my = t.clientY - look.ly;
+        if (Math.hypot(mx, my) > 8) { look.moved = true; lookBreak = false; breakT = 0; }
+        player.yaw += mx * 0.0055;
+        player.pitch -= my * 0.0048;
+        player.pitch = clamp(player.pitch, -1.45, 1.45);
+        look.lx = t.clientX; look.ly = t.clientY;
+        used = true;
+      }
+    }
+    if (used || joy.active || look.id != null) e.preventDefault();
+  }
+  function onTouchEnd(e) {
+    var i, t, used = false;
+    for (i = 0; i < e.changedTouches.length; i++) {
+      t = e.changedTouches[i];
+      if (t.identifier === joy.id) { joy.active = false; joy.id = null; resetStick(); used = true; }
+      if (t.identifier === look.id) { look.id = null; lookBreak = false; breakT = 0; used = true; }
+    }
+    if (used) e.preventDefault();
+  }
+  var touchTarget = document.getElementById('hud');
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) {
+    canvas.addEventListener(n, n === 'touchstart' ? onTouchStart : n === 'touchmove' ? onTouchMove : onTouchEnd, { passive: false });
+    touchTarget.addEventListener(n, n === 'touchstart' ? onTouchStart : n === 'touchmove' ? onTouchMove : onTouchEnd, { passive: false });
+  });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.max(1, (w * dpr) | 0);
+    canvas.height = Math.max(1, (h * dpr) | 0);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    mat4Perspective(proj, 70 * Math.PI / 180, canvas.width / canvas.height, 0.08, 80);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+  resize();
+
+  function bindWorldBuf(buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 28, 0);
+    gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 28, 12);
+    gl.vertexAttribPointer(loc.aShade, 1, gl.FLOAT, false, 28, 20);
+    gl.vertexAttribPointer(loc.aWY, 1, gl.FLOAT, false, 28, 24);
+  }
+  function enableWorldAttr() {
+    gl.enableVertexAttribArray(loc.aPos);
+    gl.enableVertexAttribArray(loc.aUV);
+    gl.enableVertexAttribArray(loc.aShade);
+    gl.enableVertexAttribArray(loc.aWY);
+  }
+
+  var last = performance.now();
+  var lastDragon = 0;
+  var rebuildBudget = 6;
+  for (i = 0; i < nChunks; i++) {
+    var ch0 = chunks[i];
+    var ddx = (ch0.cx + 0.5) * CS - player.x;
+    var ddy = (ch0.cy + 0.5) * CS - player.y;
+    var ddz = (ch0.cz + 0.5) * CS - player.z;
+    if (ddx * ddx + ddy * ddy + ddz * ddz < 24 * 24) rebuildChunk(ch0);
+  }
+
+  function stepPhysics(dt) {
+    var mx = 0, mz = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    mx += joy.dx;
+    mz += joy.dy;
+    var mag = Math.hypot(mx, mz);
+    if (mag > 1) { mx /= mag; mz /= mag; }
+    var wet = inWater();
+    var speed = wet ? WALK * 0.55 : WALK;
+    var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    var wishX = (mx * cy + mz * sy) * speed;
+    var wishZ = (mz * cy - mx * sy) * speed;
+    player.vx = wishX;
+    player.vz = wishZ;
+    if (wet) {
+      player.vy += -GRAVITY * 0.28 * dt;
+      player.vy *= Math.pow(0.25, dt);
+      if (jumpHeld) player.vy = 3.6;
+    } else {
+      player.vy += -GRAVITY * dt;
+      if (jumpHeld && player.onGround) {
+        player.vy = JUMP_V;
+        player.onGround = false;
+        sfx('jump');
+      }
+    }
+    player.onGround = false;
+    player.vx = collideAxis(0, player.vx * dt) / (dt || 1);
+    player.vy = collideAxis(1, player.vy * dt) / (dt || 1);
+    player.vz = collideAxis(2, player.vz * dt) / (dt || 1);
+    player.x = clamp(player.x, PRAD + 0.01, WX - PRAD - 0.01);
+    player.z = clamp(player.z, PRAD + 0.01, WZ - PRAD - 0.01);
+    if (player.y < 1) { player.y = 1; player.vy = 0; }
+    if (player.y > WY + 8) { player.y = WY + 8; player.vy = 0; }
+  }
+
+  function stepBreak(dt) {
+    var holding = breakHeld || lookBreak;
+    if (!playing || invOpen || !holding) {
+      breakT = 0; ringEl.style.opacity = '0'; return;
+    }
+    var h = raycast();
+    var key = h ? (h.x + ',' + h.y + ',' + h.z) : '';
+    if (!h || h.id === BEDROCK) { breakT = 0; ringEl.style.opacity = '0'; return; }
+    if (key !== lastHitKey) { lastHitKey = key; breakT = 0; }
+    breakT += dt * 1000;
+    var p = clamp(breakT / BREAK_MS, 0, 1);
+    ringEl.style.opacity = '1';
+    ringEl.style.borderColor = 'rgba(228,184,74,' + (0.4 + p * 0.6) + ')';
+    ringEl.style.background = 'conic-gradient(rgba(228,184,74,.55) ' + (p * 360) + 'deg, transparent 0)';
+    if (breakT >= BREAK_MS) {
+      tryBreak();
+      breakT = 0;
+      lastHitKey = '';
+    }
+  }
+
+  function draw() {
+    var camX = player.x, camY = player.y + EYE, camZ = player.z;
+    var cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    var fx = sy * cp, fy = sp, fz = -cy * cp;
+    mat4LookAt(view, camX, camY, camZ, camX + fx, camY + fy, camZ + fz);
+    mat4Mul(mvp, proj, view);
+
+    gl.clearColor(SKY[0], SKY[1], SKY[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+    gl.uniform3f(loc.uCam, camX, camY, camZ);
+    gl.uniform1f(loc.uFog0, FOG_START);
+    gl.uniform1f(loc.uFog1, FOG_END);
+    gl.uniform3f(loc.uSky, SKY[0], SKY[1], SKY[2]);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(loc.uTex, 0);
+    enableWorldAttr();
+
+    var pcx = player.x, pcz = player.z, pcy = player.y;
+    var ci, ch, dx, dy, dz, dist, rebuilt = 0;
+    for (ci = 0; ci < nChunks; ci++) {
+      ch = chunks[ci];
+      dx = (ch.cx + 0.5) * CS - pcx;
+      dy = (ch.cy + 0.5) * CS - pcy;
+      dz = (ch.cz + 0.5) * CS - pcz;
+      dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist > RENDER_DIST + CS) continue;
+      if (ch.dirty && rebuilt < rebuildBudget) { rebuildChunk(ch); rebuilt++; }
+      if (!ch.solid || !ch.nS) continue;
+      bindWorldBuf(ch.solid);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.nS);
+    }
+    if (dragonBuf && dragonN) {
+      bindWorldBuf(dragonBuf);
+      gl.drawArrays(gl.TRIANGLES, 0, dragonN);
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (ci = 0; ci < nChunks; ci++) {
+      ch = chunks[ci];
+      dx = (ch.cx + 0.5) * CS - pcx;
+      dz = (ch.cz + 0.5) * CS - pcz;
+      dy = (ch.cy + 0.5) * CS - pcy;
+      dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist > RENDER_DIST + CS) continue;
+      if (!ch.trans || !ch.nT) continue;
+      bindWorldBuf(ch.trans);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.nT);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+
+    var hit = playing ? raycast() : null;
+    if (hit) {
+      gl.useProgram(progLine);
+      gl.uniformMatrix4fv(locL.uMVP, false, mvp);
+      gl.uniform3f(locL.uOff, hit.x, hit.y, hit.z);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.enableVertexAttribArray(locL.aPos);
+      gl.vertexAttribPointer(locL.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, 24);
+    }
+  }
+
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (playing && !invOpen) stepPhysics(dt);
+    if (playing && !invOpen) stepBreak(dt);
+    dragonT += dt;
+    if (now - lastDragon > 90) { rebuildDragon(dragonT); lastDragon = now; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  rebuildDragon(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
